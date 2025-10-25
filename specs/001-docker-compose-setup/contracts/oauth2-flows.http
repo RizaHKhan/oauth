@@ -1,0 +1,238 @@
+###
+### OAuth2 Flows - Testing with Kulala (Neovim)
+### 
+### Prerequisites:
+### 1. Start services: docker compose up -d
+### 2. Open this file in Neovim with Kulala installed
+### 3. Use <leader>r to execute requests (cursor on any line of the request)
+### 4. Use <leader>Ru to open Authentication Manager for OAuth2 flows
+###
+### Configured OAuth2 Flows (in http-client.env.json):
+### 
+### • authorization-code
+###   - Auth URL: http://localhost:8000/authorize
+###   - Token URL: http://localhost:8000/token
+###   - Client: web-client / web-secret
+###   - Scopes: profile email
+###   - PKCE: Enabled (SHA-256)
+###
+### • authorization-code-profile-only
+###   - Auth URL: http://localhost:8000/authorize
+###   - Token URL: http://localhost:8000/token
+###   - Client: web-client / web-secret
+###   - Scopes: profile
+###   - PKCE: Enabled (SHA-256)
+###
+### • client-credentials
+###   - Token URL: http://localhost:8000/token
+###   - Client: service-client / service-secret
+###   - Scopes: read:api
+###
+
+@authServer = {{authServer}}
+@resourceServer = {{resourceServer}}
+
+###############################################################################
+### HEALTH CHECKS
+###############################################################################
+
+### Check Authorization Server Health
+GET {{authServer}}/health
+
+### Check Resource Server Health
+GET {{resourceServer}}/health
+
+###############################################################################
+### FLOW 1: CLIENT CREDENTIALS (Machine-to-Machine)
+###############################################################################
+
+### OPTION A: Manual Flow (Educational)
+### Step 1: Get access token using client credentials
+# @name clientCredsToken
+POST {{authServer}}/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+&client_id={{serviceClientId}}
+&client_secret={{serviceClientSecret}}
+&scope=read:api
+
+### Step 2: Introspect the token
+POST {{authServer}}/oauth/introspect
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{serviceClientId}}
+&client_secret={{serviceClientSecret}}
+&token={{clientCredsToken.response.body.access_token}}
+
+### Step 3: Call protected API with token
+GET {{resourceServer}}/api/public
+Authorization: Bearer {{clientCredsToken.response.body.access_token}}
+
+### Step 4: Revoke the token
+POST {{authServer}}/oauth/revoke
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{serviceClientId}}
+&client_secret={{serviceClientSecret}}
+&token={{clientCredsToken.response.body.access_token}}
+&token_type_hint=access_token
+
+### OPTION B: Using Kulala OAuth2 Manager (Recommended)
+### Instructions:
+### 1. Place cursor on the request below
+### 2. Press <leader>Ru to open Authentication Manager
+### 3. Select "client-credentials" configuration
+### 4. Kulala will automatically fetch and manage the token
+
+### Call protected API (token auto-injected by Kulala)
+GET {{resourceServer}}/api/public
+Authorization: Bearer {{$auth.token("client-credentials")}}
+
+###############################################################################
+### FLOW 2: AUTHORIZATION CODE WITH PKCE (User Authorization)
+###############################################################################
+
+### INSTRUCTIONS FOR AUTHORIZATION CODE FLOW:
+### 1. Place cursor on any request below that uses {{$auth.token("authorization-code")}}
+### 2. Press <leader>Ru to open Authentication Manager
+### 3. Select "authorization-code" configuration
+### 4. Kulala will automatically:
+###    - Generate PKCE code_challenge and code_verifier
+###    - Open browser to http://localhost:8000/authorize
+###    - Redirect you to login page
+### 5. Login with: alice / password123
+### 6. Grant consent for requested scopes
+### 7. Kulala automatically exchanges code for token
+### 8. Token is stored and auto-injected in requests below
+
+### Step 1: Call profile endpoint (requires profile scope)
+GET {{resourceServer}}/api/profile
+Authorization: Bearer {{$auth.token("authorization-code")}}
+
+### Step 2: Call email endpoint (requires email scope)
+GET {{resourceServer}}/api/email
+Authorization: Bearer {{$auth.token("authorization-code")}}
+
+### Step 3: Introspect the token
+POST {{authServer}}/oauth/introspect
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{webClientId}}
+&client_secret={{webClientSecret}}
+&token={{$auth.token("authorization-code")}}
+
+### Step 4: Revoke the token (logout)
+POST {{authServer}}/oauth/revoke
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{webClientId}}
+&client_secret={{webClientSecret}}
+&token={{$auth.token("authorization-code")}}
+&token_type_hint=access_token
+
+###############################################################################
+### FLOW 3: AUTHORIZATION CODE - Profile Only Scope
+###############################################################################
+
+### Test with limited scope (profile only, no email)
+GET {{resourceServer}}/api/profile
+Authorization: Bearer {{$auth.token("authorization-code-profile-only")}}
+
+### This should fail (email scope not granted)
+GET {{resourceServer}}/api/email
+Authorization: Bearer {{$auth.token("authorization-code-profile-only")}}
+
+###############################################################################
+### TOKEN REFRESH (Manual - For Learning)
+###############################################################################
+
+### NOTE: Kulala handles token refresh automatically via Authentication Manager
+### These manual steps are for educational purposes only
+
+### Step 1: Use refresh token to get new access token
+# @name refreshToken
+POST {{authServer}}/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token
+&refresh_token=PASTE_REFRESH_TOKEN_FROM_AUTH_MANAGER_HERE
+&client_id={{webClientId}}
+&client_secret={{webClientSecret}}
+
+### Step 2: Extract new tokens
+@newAccessToken = {{refreshToken.response.body.access_token}}
+@newRefreshToken = {{refreshToken.response.body.refresh_token}}
+
+### Step 3: Use new access token
+GET {{resourceServer}}/api/profile
+Authorization: Bearer {{newAccessToken}}
+
+###############################################################################
+### ERROR SCENARIOS (Educational)
+###############################################################################
+
+### Error: Missing authorization header
+GET {{resourceServer}}/api/profile
+
+### Error: Invalid token
+GET {{resourceServer}}/api/profile
+Authorization: Bearer invalid_token_here
+
+### Error: Wrong scope (use client-credentials token for email endpoint)
+# Client credentials has "read:api" scope, not "email" scope
+GET {{resourceServer}}/api/email
+Authorization: Bearer {{$auth.token("client-credentials")}}
+
+### Error: Expired token (wait 15 minutes after getting token)
+# Use a manually saved old token
+GET {{resourceServer}}/api/profile
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.old_token_here
+
+### Error: Invalid client credentials
+POST {{authServer}}/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+&client_id=invalid-client
+&client_secret=wrong-secret
+&scope=read:api
+
+###############################################################################
+### ADVANCED: Manual PKCE Flow (Without Kulala OAuth2 Automation)
+###############################################################################
+
+### NOTE: You don't need these steps with Kulala OAuth2 - use the flows above instead
+### This is for understanding how PKCE works under the hood
+
+### Step 1: Generate PKCE code_verifier and code_challenge (use external tool)
+# code_verifier: Generate random 43-128 char string (base64url)
+# code_challenge: SHA256(code_verifier) -> base64url
+
+### Step 2: Build authorization URL (open in browser manually)
+# http://localhost:8000/authorize?
+#   response_type=code
+#   &client_id=web-client
+#   &redirect_uri=http://localhost:8002/callback
+#   &scope=profile email
+#   &state=random_state_string
+#   &code_challenge=YOUR_CODE_CHALLENGE
+#   &code_challenge_method=S256
+
+### Step 3: After redirect, exchange code for token
+# @name manualCodeExchange
+POST {{authServer}}/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&code=PASTE_CODE_FROM_CALLBACK_URL
+&client_id={{webClientId}}
+&client_secret={{webClientSecret}}
+&redirect_uri=http://localhost:9002/callback
+&code_verifier=YOUR_CODE_VERIFIER
+
+### Step 4: Use the token
+@manualAccessToken = {{manualCodeExchange.response.body.access_token}}
+
+GET {{resourceServer}}/api/profile
+Authorization: Bearer {{manualAccessToken}}

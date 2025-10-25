@@ -1,50 +1,104 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!-- 
+Sync Impact Report:
+Version change: N/A → 1.0.0
+New constitution created for OAuth2 Learning Infrastructure
+Principles defined:
+  1. Docker-First Development
+  2. Educational Clarity
+  3. Security by Default
+  4. Service Isolation
+Templates requiring updates: ⚠ pending (will be updated in first feature)
+-->
+
+# OAuth2 Learning Infrastructure Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Docker-First Development
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All services MUST run in Docker containers with docker-compose orchestration. Each service MUST have:
+- Isolated container with single responsibility
+- Health checks defined
+- Clear port mappings documented
+- Volume mounts for persistence where needed
+- Environment variable configuration
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Rationale**: Ensures consistent development/learning environment across machines and demonstrates production-like deployment patterns.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Educational Clarity
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+Code and configuration MUST prioritize learning over production optimization. This means:
+- Verbose logging to show OAuth2 flows in action
+- Clear comments explaining OAuth2 concepts (exception to no-comments rule)
+- Step-by-step flow documentation in docker-compose logs
+- Example requests/responses preserved as documentation
+- Named services reflecting their OAuth2 role (auth-server, resource-server, client-app)
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Rationale**: Primary goal is learning OAuth2 flows, not building production systems.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Security by Default
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+All OAuth2 implementations MUST follow security best practices:
+- HTTPS/TLS in production-like scenarios (use self-signed certs for local)
+- Secrets in environment variables, never hardcoded
+- PKCE for authorization code flow
+- Token expiration and refresh token rotation
+- CORS configured explicitly
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Rationale**: Learning correct patterns prevents security anti-patterns from being practiced.
+
+### IV. Service Isolation
+
+Each OAuth2 component runs as separate service:
+- Authorization Server (issues tokens)
+- Resource Server (API protected by tokens)
+- Client Application (requests tokens, calls APIs)
+- Database (stores tokens, users, consents)
+
+Services communicate via HTTP APIs only, no shared filesystems or direct DB access between services.
+
+**Rationale**: Demonstrates realistic distributed OAuth2 architecture and service boundaries.
+
+### V. Observable Flows
+
+Token lifecycle and OAuth2 flows MUST be observable:
+- All token issuance logged with claims (excluding secrets)
+- Authorization requests/responses logged
+- Token validation attempts logged
+- Centralized logging via docker-compose logs or ELK stack
+
+**Rationale**: Understanding OAuth2 requires seeing the flow in action; observability is teaching tool.
+
+## Development Standards
+
+### Docker Compose Requirements
+
+- All services defined in single `docker-compose.yml`
+- Development overrides in `docker-compose.override.yml`
+- Networks explicitly named and documented
+- Services use meaningful container names
+- README explains how to start/stop/inspect each service
+
+### Documentation Requirements
+
+Every service MUST have:
+- README explaining its OAuth2 role
+- Example requests with curl/httpie commands
+- Environment variable documentation
+- OAuth2 flow diagrams showing where this service fits
+
+### Testing Approach
+
+Testing focuses on demonstrating flows:
+- Integration tests showing full OAuth2 flows (authorization code, client credentials, etc.)
+- Scripts to simulate client applications
+- Postman/Thunder Client collections for manual testing
+- Unit tests for token validation logic
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution guides all development in the OAuth2 learning infrastructure. The goal is education, so clarity trumps optimization.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+All changes MUST maintain the educational value and security foundations. When production patterns conflict with learning clarity, choose clarity.
+
+**Version**: 1.0.0 | **Ratified**: 2025-10-25 | **Last Amended**: 2025-10-25

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAuth2 Demo Client Application</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+        
+        .hero {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 16px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+        
+        .feature {
+            padding: 24px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .feature h3 {
+            color: #667eea;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+        
+        .feature p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .info-box {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 16px;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        
+        .info-box p {
+            color: #1565c0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="hero">
+                <h1>Welcome to OAuth2 Demo</h1>
+                <p class="subtitle">Experience secure authorization code flow</p>
+                
+                {% if authenticated %}
+                <p style="color: #28a745; margin-bottom: 20px; font-size: 18px;">✓ You are logged in</p>
+                <a href="/profile" class="btn">View Profile</a>
+                {% else %}
+                <a href="/login" class="btn">Login with OAuth2</a>
+                {% endif %}
+            </div>
+            
+            <div class="features">
+                <div class="feature">
+                    <h3>🔐 Secure Authentication</h3>
+                    <p>Uses OAuth2 authorization code flow with PKCE support for maximum security</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>🎯 Educational</h3>
+                    <p>Demonstrates real-world OAuth2 implementation with detailed logging</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>⚡ Modern Stack</h3>
+                    <p>Built with FastAPI, JWT tokens, and PostgreSQL for production-ready architecture</p>
+                </div>
+            </div>
+            
+            <div class="info-box">
+                <p>
+                    <strong>How it works:</strong> Click "Login with OAuth2" to be redirected to the authorization server. 
+                    After logging in and granting consent, you'll be redirected back here with an access token.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

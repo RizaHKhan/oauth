@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: oauth_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oauth_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oauth_password}
+      POSTGRES_DB: ${POSTGRES_DB:-oauth_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oauth_user -d oauth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oauth_network
+
+  authorization-server:
+    build:
+      context: ./authorization-server
+      dockerfile: Dockerfile
+    container_name: oauth_authorization_server
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-oauth_user}:${POSTGRES_PASSWORD:-oauth_password}@postgres:5432/${POSTGRES_DB:-oauth_db}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY}
+      AUTH_SERVER_PORT: ${AUTH_SERVER_PORT:-8000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${AUTH_SERVER_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - oauth_network
+    volumes:
+      - ./authorization-server/src:/app/src
+
+  resource-server:
+    build:
+      context: ./resource-server
+      dockerfile: Dockerfile
+    container_name: oauth_resource_server
+    environment:
+      AUTH_SERVER_URL: http://authorization-server:8000
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      RESOURCE_SERVER_PORT: ${RESOURCE_SERVER_PORT:-8001}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${RESOURCE_SERVER_PORT:-8001}:8001"
+    depends_on:
+      - authorization-server
+    networks:
+      - oauth_network
+    volumes:
+      - ./resource-server/src:/app/src
+
+  client-app:
+    build:
+      context: ./client-app
+      dockerfile: Dockerfile
+    container_name: oauth_client_app
+    environment:
+      AUTH_SERVER_URL: http://host.docker.internal:${AUTH_SERVER_PORT:-8000}
+      RESOURCE_SERVER_URL: http://host.docker.internal:${RESOURCE_SERVER_PORT:-8001}
+      CLIENT_ID: ${CLIENT_ID:-web-client}
+      CLIENT_SECRET: ${CLIENT_SECRET:-web-secret}
+      REDIRECT_URI: http://localhost:${CLIENT_APP_PORT:-8002}/callback
+      CLIENT_APP_PORT: ${CLIENT_APP_PORT:-8002}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${CLIENT_APP_PORT:-8002}:8002"
+    depends_on:
+      - authorization-server
+      - resource-server
+    networks:
+      - oauth_network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./client-app/src:/app/src
+
+volumes:
+  postgres_data:
+
+networks:
+  oauth_network:
+    driver: bridge
