@@ -45,3 +45,4 @@ htmlcov/
 .DS_Store
 
 postgres-data/
+specs/001-docker-compose-setup/contracts/http-client.private.env.json

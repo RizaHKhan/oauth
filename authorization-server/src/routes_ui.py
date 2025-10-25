@@ -235,4 +235,7 @@ async def logout(request: Request):
         username=username
     )
     
-    return RedirectResponse(url="/", status_code=303)
+    response = RedirectResponse(url="/", status_code=303)
+    response.delete_cookie(key="auth_session")
+    
+    return response
